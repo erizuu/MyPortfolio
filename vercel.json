@@ -6,10 +6,11 @@
     { "source": "/about/", "destination": "/index.html" },
     { "source": "/contact", "destination": "/index.html" },
     { "source": "/contact/", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/admin/", "destination": "/index.html" },
     { "source": "/index/admin", "destination": "/index.html" },
     { "source": "/index/admin/", "destination": "/index.html" },
-    { "source": "/admin", "destination": "/index.html" },
-    { "source": "/admin/", "destination": "/index.html" }
+    { "source": "/((?!Assets/|Sections/|_bundled/|favicon\\.ico).*)", "destination": "/index.html" }
   ],
   "redirects": [
     { "source": "/Sections/about.html", "destination": "/about", "permanent": false },

@@ -28,13 +28,17 @@ function isValidPortfolioData(candidate: unknown): candidate is PortfolioData {
 
 function mergeWithSeed(parsed: Partial<PortfolioData>): PortfolioData {
   const base = cloneSeed();
+  const mergedSettings: SiteSettings = {
+    ...base.settings,
+    ...(parsed.settings ?? {}),
+  };
+  if (mergedSettings.brandTag === 'CODEX // WEB · AI') {
+    mergedSettings.brandTag = base.settings.brandTag;
+  }
   return {
     version: typeof parsed.version === 'number' ? parsed.version : base.version,
     updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : base.updatedAt,
-    settings: {
-      ...base.settings,
-      ...(parsed.settings ?? {}),
-    },
+    settings: mergedSettings,
     projects: Array.isArray(parsed.projects) ? parsed.projects : base.projects,
     experience: Array.isArray(parsed.experience) ? parsed.experience : base.experience,
     skills: Array.isArray(parsed.skills) ? parsed.skills : base.skills,

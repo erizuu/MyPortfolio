@@ -1,11 +1,16 @@
 import { ChatbotWidget } from '../components/ChatbotWidget';
 import { cursorEffects } from '../effects/cursor';
-import { bindStaggeredEntry, prefersReducedMotion, triggerInkCurtain } from '../effects/routeTransition';
+import {
+  bindStaggeredEntry,
+  prefersReducedMotion,
+  triggerRouteTransition,
+  type RouteTransitionSource,
+} from '../effects/routeTransition';
 import type { CertificateItem, PortfolioData, ProjectItem, PublicRoute } from '../types/portfolio';
 import { escapeHtml, sanitizeUrl } from '../utils/dom';
 
 interface PortfolioViewOptions {
-  onNavigate: (path: string) => void;
+  onNavigate: (path: string, source?: RouteTransitionSource) => void;
   getTheme: () => 'dark' | 'paper';
   onToggleTheme: () => void;
 }
@@ -24,20 +29,6 @@ const NAV_ITEMS: Array<{ route: PublicRoute; num: string; label: string }> = [
   { route: '/about', num: 'III', label: 'About & Resume' },
   { route: '/contact', num: 'IV', label: 'Contact' },
 ];
-
-function eclipseSigilSvg(className = 'eclipse-watermark'): string {
-  return `
-    <svg class="${className}" viewBox="0 0 240 240" fill="none" aria-hidden="true">
-      <circle cx="120" cy="120" r="96" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 6" />
-      <circle cx="120" cy="120" r="74" stroke="currentColor" stroke-width="1.6" />
-      <circle cx="120" cy="120" r="54" fill="currentColor" fill-opacity="0.16" />
-      <path d="M120 18V222M18 120H222" stroke="currentColor" stroke-width="1" stroke-opacity="0.55" />
-      <path d="M120 34L162 86L120 120L78 86L120 34Z" stroke="currentColor" stroke-width="1.8" />
-      <path d="M120 120L162 154L120 206L78 154L120 120Z" stroke="currentColor" stroke-width="1.8" />
-      <path d="M72 68L168 172M168 68L72 172" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.8" />
-    </svg>
-  `;
-}
 
 export class PortfolioView {
   private root: HTMLElement;
@@ -58,19 +49,26 @@ export class PortfolioView {
     this.chatbot = new ChatbotWidget(() => this.data);
   }
 
-  render(data: PortfolioData, route: PublicRoute = '/', isNotFound = false, animateEntry = false): void {
+  render(
+    data: PortfolioData,
+    route: PublicRoute = '/',
+    isNotFound = false,
+    animateEntry = false,
+    navSource: RouteTransitionSource = 'default'
+  ): void {
     this.data = data;
     this.currentRoute = route;
     this.cleanupTransient();
 
     if (animateEntry) {
       this.navSequence += 1;
-      triggerInkCurtain();
+      triggerRouteTransition(navSource);
     }
 
     const { settings } = data;
     const theme = this.options.getTheme();
     const routeKey = `${isNotFound ? '404' : route}-${this.navSequence}`;
+    const entryClass = animateEntry ? `is-entering is-entering-${navSource}` : '';
 
     const pageMarkup = isNotFound
       ? this.renderNotFoundPage()
@@ -88,7 +86,7 @@ export class PortfolioView {
 
       <header class="navbar" id="navbar">
         <div class="nav-inner">
-          <a href="/" class="brand-lockup" data-route-link="/" data-cursor-label="HOME">
+          <a href="/" class="brand-lockup" data-route-link="/" data-nav-source="navbar" data-cursor-label="HOME">
             <img src="${escapeHtml(sanitizeUrl(settings.logoImage) || '/Assets/images/logo.png')}" alt="${escapeHtml(settings.brandName)} Logo" class="brand-avatar" />
             <div class="brand-meta">
               <span class="brand-name">${escapeHtml(settings.brandName)}<span class="accent-dot">.</span></span>
@@ -105,6 +103,7 @@ export class PortfolioView {
                     <a
                       href="${item.route}"
                       data-route-link="${item.route}"
+                      data-nav-source="navbar"
                       class="${isActive ? 'active' : ''}"
                       ${isActive ? 'aria-current="page"' : ''}
                     >
@@ -128,9 +127,6 @@ export class PortfolioView {
               <span class="pill-led"></span>
               <span>${theme === 'dark' ? 'ECLIPSE' : 'PAPER'}</span>
             </button>
-            <a href="/index/admin" class="admin-nav-pill" data-route-link="/index/admin" data-magnetic>
-              <span>[CMS]</span>
-            </a>
             <button
               class="menu-btn"
               id="menuBtn"
@@ -145,7 +141,7 @@ export class PortfolioView {
       </header>
 
       <main class="portfolio-main">
-        <div class="page-shell ${animateEntry ? 'is-entering' : ''}" data-route-key="${escapeHtml(routeKey)}">
+        <div class="page-shell ${entryClass}" data-route-key="${escapeHtml(routeKey)}">
           ${pageMarkup}
         </div>
       </main>
@@ -154,14 +150,13 @@ export class PortfolioView {
         <div class="footer-inner">
           <div class="footer-brand">
             <strong>${escapeHtml(settings.fullName)}</strong>
-            <span>© 2026 Rhizmon Portfolio • Eclipse Ink Edition</span>
+            <span>© <span class="num-mono">2026</span> Rhizmon Portfolio · Eclipse Ink Edition</span>
           </div>
           <div class="footer-links">
             ${NAV_ITEMS.map((item) => {
               const isActive = !isNotFound && this.currentRoute === item.route;
-              return `<a href="${item.route}" data-route-link="${item.route}" class="${isActive ? 'active' : ''}">${item.label}</a>`;
+              return `<a href="${item.route}" data-route-link="${item.route}" data-nav-source="navbar" class="${isActive ? 'active' : ''}">${item.label}</a>`;
             }).join('')}
-            <a href="/index/admin" data-route-link="/index/admin">Admin CMS</a>
           </div>
         </div>
       </footer>
@@ -187,44 +182,43 @@ export class PortfolioView {
     const ojtEntry = experience.find((e) => e.isOjt) ?? experience[0];
 
     return `
-      <!-- HERO PANEL -->
+      <!-- HERO STAGE -->
       <section class="hero-panel-layout">
-        <div class="hero-stage halftone-panel" data-enter style="--enter-delay: 80ms;">
-          ${eclipseSigilSvg()}
+        <div class="hero-stage" data-enter style="--enter-delay: 40ms;">
           <div>
-            <div class="hero-eyebrow-row" data-enter style="--enter-delay: 120ms;">
+            <div class="hero-eyebrow-row" data-enter style="--enter-delay: 90ms;">
               <span class="status-pill">
                 <span class="status-dot" aria-hidden="true"></span>
                 <span>${escapeHtml(settings.statusText)}</span>
               </span>
             </div>
 
-            <h1 class="hero-title" data-enter style="--enter-delay: 165ms;">
-              <span class="hero-title-main">${escapeHtml(settings.heroHeadline)}</span>
-              <span class="hero-title-serif">${escapeHtml(settings.heroAccent)}</span>
+            <h1 class="hero-title">
+              <span class="hero-title-main" data-enter="slash" style="--enter-delay: 140ms;">${escapeHtml(settings.heroHeadline)}</span>
+              <span class="hero-title-serif" data-enter="slash" style="--enter-delay: 210ms;">${escapeHtml(settings.heroAccent)}</span>
             </h1>
 
-            <p class="hero-lead" data-enter style="--enter-delay: 215ms;">${escapeHtml(settings.heroDescription)}</p>
+            <p class="hero-lead" data-enter style="--enter-delay: 270ms;">${escapeHtml(settings.heroDescription)}</p>
 
-            <div class="hero-cta-row" data-enter style="--enter-delay: 260ms;">
-              <a href="/projects" class="btn-ink-primary" data-route-link="/projects" data-magnetic>
+            <div class="hero-cta-row" data-enter style="--enter-delay: 320ms;">
+              <a href="/projects" class="btn-ink-primary" data-route-link="/projects" data-nav-source="cta" data-magnetic>
                 <span>Explore Projects</span>
                 <span aria-hidden="true">→</span>
               </a>
-              <a href="/about" class="btn-ink-secondary" data-route-link="/about" data-magnetic>
+              <a href="/about" class="btn-ink-secondary" data-route-link="/about" data-nav-source="cta" data-magnetic>
                 <span>About &amp; Resume</span>
               </a>
-              <a href="/contact" class="btn-ink-ghost" data-route-link="/contact">
+              <a href="/contact" class="btn-ink-ghost" data-route-link="/contact" data-nav-source="cta">
                 <span>Contact</span>
               </a>
             </div>
           </div>
 
-          <div class="telemetry-strip" data-enter style="--enter-delay: 305ms;">
+          <div class="telemetry-strip" data-enter style="--enter-delay: 380ms;">
             <div class="telemetry-cell">
               <span class="telemetry-label">CLIENT PRODUCTION</span>
-              <strong class="telemetry-val">${String(clientCount).padStart(2, '0')} Live Sites</strong>
-              <span class="telemetry-sub">${stagingCount} on Cloudflare Workers</span>
+              <strong class="telemetry-val num-mono">${String(clientCount).padStart(2, '0')} Live Sites</strong>
+              <span class="telemetry-sub num-mono">${stagingCount} on Cloudflare Workers</span>
             </div>
             <div class="telemetry-cell">
               <span class="telemetry-label">FIELD TRAINING</span>
@@ -239,23 +233,14 @@ export class PortfolioView {
           </div>
         </div>
 
-        <aside class="dossier-card" data-tilt-card data-cursor-label="DOSSIER" data-enter style="--enter-delay: 150ms;">
-          <div class="window-chrome">
-            <div class="chrome-marks" aria-hidden="true"><span></span><span></span><span></span></div>
-            <span class="chrome-title">DOSSIER // R.POQUIZ.SYS</span>
-            <span class="chrome-badge">2026</span>
-          </div>
-
+        <aside class="dossier-card" data-tilt-card data-cursor-label="DOSSIER" data-enter="right" style="--enter-delay: 160ms;">
           <div class="dossier-portrait-frame">
-            <span class="crosshair tl" aria-hidden="true">+</span>
-            <span class="crosshair tr" aria-hidden="true">+</span>
-            <span class="crosshair bl" aria-hidden="true">+</span>
-            <span class="crosshair br" aria-hidden="true">+</span>
             <img
               src="${escapeHtml(sanitizeUrl(settings.profileImage) || '/Assets/images/1x1.jpg')}"
               alt="${escapeHtml(settings.fullName)} portrait"
               class="dossier-portrait"
             />
+            <span class="stamp-tag dossier-year-pill num-mono">2026</span>
           </div>
 
           <div class="dossier-meta-block">
@@ -286,8 +271,6 @@ export class PortfolioView {
         </aside>
       </section>
 
-      <div class="crosshatch-band" style="margin-top: 44px;" aria-hidden="true" data-enter style="--enter-delay: 250ms;"></div>
-
       <!-- QUICK INTRO & CRAFT PILLARS -->
       <section class="section-block">
         <div class="section-heading-row" data-reveal>
@@ -295,13 +278,13 @@ export class PortfolioView {
             <h2 class="section-heading">Ink, Steel &amp; <em>Modern Architecture</em></h2>
             <p class="section-subcopy">Turning business needs, civic tools, and AI interfaces into fast, dependable web systems.</p>
           </div>
-          <a href="/about" class="btn-ink-secondary btn-sm" data-route-link="/about">Full Bio &amp; Resume →</a>
+          <a href="/about" class="btn-ink-secondary btn-sm" data-route-link="/about" data-nav-source="cta">Full Bio &amp; Resume →</a>
         </div>
 
         <div class="pillars-grid-home">
           <article class="pillar-card" data-reveal>
             <div class="pillar-top">
-              <span class="pillar-num">P-01</span>
+              <span class="pillar-num num-mono">01</span>
               <span class="pillar-tag">INTERFACE CRAFT</span>
             </div>
             <h3>Editorial &amp; High-Contrast UI</h3>
@@ -310,7 +293,7 @@ export class PortfolioView {
 
           <article class="pillar-card" data-reveal>
             <div class="pillar-top">
-              <span class="pillar-num">P-02</span>
+              <span class="pillar-num num-mono">02</span>
               <span class="pillar-tag">EDGE &amp; FULL-STACK</span>
             </div>
             <h3>Cloudflare Workers &amp; CMS</h3>
@@ -319,7 +302,7 @@ export class PortfolioView {
 
           <article class="pillar-card" data-reveal>
             <div class="pillar-top">
-              <span class="pillar-num">P-03</span>
+              <span class="pillar-num num-mono">03</span>
               <span class="pillar-tag">APPLIED AI</span>
             </div>
             <h3>Chatbots &amp; Automation</h3>
@@ -338,7 +321,7 @@ export class PortfolioView {
               <h3>${escapeHtml(ojtEntry.role)} — ${escapeHtml(ojtEntry.company)}</h3>
               <p>${escapeHtml(ojtEntry.summary)}</p>
             </div>
-            <a href="/about" class="btn-ink-primary btn-sm" data-route-link="/about" data-magnetic>
+            <a href="/about" class="btn-ink-primary btn-sm" data-route-link="/about" data-nav-source="cta" data-magnetic>
               <span>View Timeline &amp; CV</span>
               <span aria-hidden="true">→</span>
             </a>
@@ -355,8 +338,8 @@ export class PortfolioView {
             <h2 class="section-heading">Featured <em>Production &amp; Builds</em></h2>
             <p class="section-subcopy">Adopted client websites currently hosted on Cloudflare Workers staging URLs alongside featured application builds.</p>
           </div>
-          <a href="/projects" class="btn-ink-primary btn-sm" data-route-link="/projects" data-magnetic>
-            <span>All Projects (${projects.length})</span>
+          <a href="/projects" class="btn-ink-primary btn-sm" data-route-link="/projects" data-nav-source="cta" data-magnetic>
+            <span>All Projects (<span class="num-mono">${projects.length}</span>)</span>
             <span aria-hidden="true">→</span>
           </a>
         </div>
@@ -369,7 +352,7 @@ export class PortfolioView {
       <!-- MULTI-PAGE ROUTE DECK -->
       <section class="section-block">
         <div class="route-deck">
-          <a href="/projects" class="route-card" data-route-link="/projects" data-cursor-label="PROJECTS" data-reveal>
+          <a href="/projects" class="route-card" data-route-link="/projects" data-nav-source="cta" data-cursor-label="PROJECTS" data-reveal>
             <div>
               <h3>All Projects &amp; Staging</h3>
               <p>Filter commissioned client platforms, web apps, Android mobile builds, and AI game experiments.</p>
@@ -377,7 +360,7 @@ export class PortfolioView {
             <span class="route-card-foot">Open /projects →</span>
           </a>
 
-          <a href="/about" class="route-card" data-route-link="/about" data-cursor-label="RESUME" data-reveal>
+          <a href="/about" class="route-card" data-route-link="/about" data-nav-source="cta" data-cursor-label="RESUME" data-reveal>
             <div>
               <h3>About, OJT &amp; Resume</h3>
               <p>Read my engineering background, Activ8 OJT timeline, technical stack, Cisco certificates, and PDF CV.</p>
@@ -385,7 +368,7 @@ export class PortfolioView {
             <span class="route-card-foot">Open /about →</span>
           </a>
 
-          <a href="/contact" class="route-card" data-route-link="/contact" data-cursor-label="DISPATCH" data-reveal>
+          <a href="/contact" class="route-card" data-route-link="/contact" data-nav-source="cta" data-cursor-label="DISPATCH" data-reveal>
             <div>
               <h3>Contact &amp; Socials</h3>
               <p>Send a direct inquiry for freelance web platforms, internship/junior roles, or collaborations.</p>
@@ -406,14 +389,14 @@ export class PortfolioView {
     const availableFilters = ['all', ...Object.keys(categoryCounts)];
 
     return `
-      <header class="page-masthead" data-enter style="--enter-delay: 80ms;">
-        <h1 class="page-title" data-enter style="--enter-delay: 120ms;">Adopted Platforms &amp; <em>Projects</em></h1>
-        <p class="page-subtitle" data-enter style="--enter-delay: 165ms;">
-          Commissioned client productions on Cloudflare Workers staging URLs alongside full-stack web apps, mobile tools, and AI-driven builds. Click any panel to open its full dossier.
+      <header class="page-masthead" data-enter style="--enter-delay: 40ms;">
+        <h1 class="page-title" data-enter="slash" style="--enter-delay: 100ms;">Adopted Platforms &amp; <em>Projects</em></h1>
+        <p class="page-subtitle" data-enter style="--enter-delay: 160ms;">
+          Commissioned client productions on Cloudflare Workers staging URLs alongside full-stack web apps, mobile tools, and AI-driven builds. Click any card to inspect its architecture dossier.
         </p>
       </header>
 
-      <div class="filter-bar" role="tablist" aria-label="Project Categories" data-enter style="--enter-delay: 210ms;">
+      <div class="filter-bar" role="tablist" aria-label="Project Categories" data-enter style="--enter-delay: 220ms;">
         ${availableFilters
           .map((cat) => {
             const count = cat === 'all' ? projects.length : categoryCounts[cat] ?? 0;
@@ -428,7 +411,7 @@ export class PortfolioView {
                 aria-selected="${String(isActive)}"
               >
                 <span>${escapeHtml(label)}</span>
-                <span class="chip-count">${count}</span>
+                <span class="chip-count num-mono">${count}</span>
               </button>
             `;
           })
@@ -436,7 +419,7 @@ export class PortfolioView {
       </div>
 
       <div class="projects-grid" id="projectsGrid">
-        ${projects.map((project, idx) => this.renderProjectCard(project, idx)).join('')}
+        ${projects.map((project, idx) => this.renderProjectCard(project, idx, idx < 6 ? 250 + idx * 70 : null)).join('')}
       </div>
     `;
   }
@@ -445,13 +428,13 @@ export class PortfolioView {
     const { settings, experience, skills, certificates } = this.data;
 
     return `
-      <header class="page-masthead" data-enter style="--enter-delay: 80ms;">
+      <header class="page-masthead" data-enter style="--enter-delay: 40ms;">
         <div class="section-heading-row" style="margin-bottom: 0;">
           <div>
-            <h1 class="page-title" data-enter style="--enter-delay: 120ms;">About &amp; <em>Resume</em></h1>
-            <p class="page-subtitle" data-enter style="--enter-delay: 165ms;">Background, education, Activ8 OJT experience, technical capabilities, and verified credentials.</p>
+            <h1 class="page-title" data-enter="slash" style="--enter-delay: 100ms;">About &amp; <em>Resume</em></h1>
+            <p class="page-subtitle" data-enter style="--enter-delay: 160ms;">Background, education, Activ8 OJT experience, technical capabilities, and verified credentials.</p>
           </div>
-          <div class="resume-toolbar" data-enter style="--enter-delay: 205ms;">
+          <div class="resume-toolbar" data-enter style="--enter-delay: 200ms;">
             <a
               class="btn-ink-primary btn-sm"
               href="${escapeHtml(sanitizeUrl(settings.resumePdfUrl) || '/Assets/Poquiz_Resume.pdf')}"
@@ -471,7 +454,7 @@ export class PortfolioView {
       </header>
 
       <div class="about-layout">
-        <div class="about-narrative-card" data-enter style="--enter-delay: 150ms;">
+        <div class="about-narrative-card" data-enter style="--enter-delay: 230ms;">
           <h2 class="about-subhead">${escapeHtml(settings.aboutHeadline)}</h2>
           <div class="about-prose">
             ${settings.aboutParagraphs
@@ -485,12 +468,9 @@ export class PortfolioView {
           </div>
         </div>
 
-        <aside class="resume-sidebar-dossier" data-enter style="--enter-delay: 220ms;">
-          <div class="window-chrome">
-            <div class="chrome-marks" aria-hidden="true"><span></span><span></span><span></span></div>
-            <span class="chrome-title">CURRICULUM_VITAE.TXT</span>
-          </div>
+        <aside class="resume-sidebar-dossier" data-enter="right" style="--enter-delay: 290ms;">
           <div class="dossier-inner">
+            <span class="mono-kicker" style="margin-bottom: 8px;">CURRICULUM VITAE</span>
             <h3>${escapeHtml(settings.fullName)}</h3>
             <p class="dossier-role">${escapeHtml(settings.roleHeadline)}</p>
             <dl class="dossier-facts">
@@ -512,10 +492,10 @@ export class PortfolioView {
               </div>
               <div>
                 <dt>Verified Credentials</dt>
-                <dd>${certificates.length} Certificates</dd>
+                <dd class="num-mono">${certificates.length} Certificates</dd>
               </div>
             </dl>
-            <a href="/contact" class="btn-ink-primary btn-sm full-width" data-route-link="/contact">
+            <a href="/contact" class="btn-ink-primary btn-sm full-width" data-route-link="/contact" data-nav-source="cta">
               <span>Contact Me</span>
               <span aria-hidden="true">→</span>
             </a>
@@ -534,10 +514,10 @@ export class PortfolioView {
             <article class="exp-card ${exp.featured ? 'is-featured' : ''}" data-reveal>
               <div class="exp-card-top">
                 <div class="exp-id-cluster">
-                  <span class="exp-index">EXP_${String(idx + 1).padStart(2, '0')}</span>
+                  <span class="exp-index num-mono">EXP_${String(idx + 1).padStart(2, '0')}</span>
                   ${exp.isOjt ? '<span class="ojt-badge">OJT / INTERNSHIP</span>' : ''}
                 </div>
-                <span class="exp-period">${escapeHtml(exp.period)}</span>
+                <span class="exp-period num-mono">${escapeHtml(exp.period)}</span>
               </div>
               <div class="exp-title-row">
                 <div>
@@ -569,7 +549,7 @@ export class PortfolioView {
               (group) => `
             <article class="skill-matrix-card" data-reveal>
               <div class="skill-card-head">
-                <span class="skill-code">${escapeHtml(group.code)}</span>
+                <span class="skill-code num-mono">${escapeHtml(group.code)}</span>
                 <h3>${escapeHtml(group.category)}</h3>
               </div>
               <div class="skill-pills-wrap">
@@ -586,7 +566,7 @@ export class PortfolioView {
       <section class="section-block">
         <div class="certs-block" data-reveal>
           <div class="certs-header">
-            <h4>Verified Certificates <span>(${certificates.length})</span></h4>
+            <h4>Verified Certificates <span class="num-mono">(${certificates.length})</span></h4>
             <span class="mono-hint">Click any credential to inspect</span>
           </div>
           <div class="certs-grid">
@@ -610,13 +590,13 @@ export class PortfolioView {
     const { settings, socials } = this.data;
 
     return `
-      <header class="page-masthead" data-enter style="--enter-delay: 80ms;">
-        <h1 class="page-title" data-enter style="--enter-delay: 120ms;">${escapeHtml(settings.contactHeadline)}</h1>
-        <p class="page-subtitle" data-enter style="--enter-delay: 165ms;">${escapeHtml(settings.contactSubtitle)}</p>
+      <header class="page-masthead" data-enter style="--enter-delay: 40ms;">
+        <h1 class="page-title" data-enter="slash" style="--enter-delay: 100ms;">${escapeHtml(settings.contactHeadline)}</h1>
+        <p class="page-subtitle" data-enter style="--enter-delay: 160ms;">${escapeHtml(settings.contactSubtitle)}</p>
       </header>
 
       <div class="contact-layout">
-        <div class="contact-info-panel" data-enter style="--enter-delay: 150ms;">
+        <div class="contact-info-panel" data-enter style="--enter-delay: 220ms;">
           <div class="status-pill" style="align-self: flex-start;">
             <span class="status-dot" aria-hidden="true"></span>
             <span>${escapeHtml(settings.statusText)}</span>
@@ -645,7 +625,7 @@ export class PortfolioView {
                     class="social-tile"
                     data-cursor-label="OPEN"
                     data-enter
-                    style="--enter-delay: ${210 + idx * 40}ms;"
+                    style="--enter-delay: ${260 + idx * 50}ms;"
                   >
                     ${safeIcon ? `<img src="${escapeHtml(safeIcon)}" alt="${escapeHtml(soc.label)}" />` : ''}
                     <div>
@@ -660,10 +640,9 @@ export class PortfolioView {
           </div>
         </div>
 
-        <div class="contact-form-panel" data-enter style="--enter-delay: 220ms;">
-          <div class="window-chrome">
-            <div class="chrome-marks" aria-hidden="true"><span></span><span></span><span></span></div>
-            <span class="chrome-title">DISPATCH_MESSAGE.SH</span>
+        <div class="contact-form-panel" data-enter="right" style="--enter-delay: 280ms;">
+          <div class="panel-header-strip">
+            <span class="mono-kicker">DISPATCH_MESSAGE.SH</span>
           </div>
           <form
             class="ink-form"
@@ -702,24 +681,28 @@ export class PortfolioView {
 
   private renderNotFoundPage(): string {
     return `
-      <section class="manga-panel" style="padding: 42px 32px; max-width: 680px; margin: 40px auto;" data-enter style="--enter-delay: 90ms;">
+      <section class="manga-panel" style="padding: 42px 32px; max-width: 680px; margin: 40px auto; --enter-delay: 60ms;" data-enter>
         <h1 class="page-title" style="margin: 0 0 12px;">Chronicle Not Found</h1>
         <p class="page-subtitle" style="margin-bottom: 24px;">
           The requested path does not exist in this portfolio archive. Return to one of the main chapters below.
         </p>
         <div class="hero-cta-row" style="margin-bottom: 0;">
-          <a href="/" class="btn-ink-primary" data-route-link="/">Return Home →</a>
-          <a href="/projects" class="btn-ink-secondary" data-route-link="/projects">View Projects</a>
-          <a href="/about" class="btn-ink-ghost" data-route-link="/about">About &amp; Resume</a>
+          <a href="/" class="btn-ink-primary" data-route-link="/" data-nav-source="cta">Return Home →</a>
+          <a href="/projects" class="btn-ink-secondary" data-route-link="/projects" data-nav-source="cta">View Projects</a>
+          <a href="/about" class="btn-ink-ghost" data-route-link="/about" data-nav-source="cta">About &amp; Resume</a>
         </div>
       </section>
     `;
   }
 
-  private renderProjectCard(project: ProjectItem, idx: number): string {
+  private renderProjectCard(project: ProjectItem, idx: number, enterDelayMs: number | null = null): string {
     const safeImg = sanitizeUrl(project.image);
     const safeLive = sanitizeUrl(project.liveUrl, false);
     const isClient = project.category === 'client';
+    const animAttr =
+      enterDelayMs !== null
+        ? `data-enter style="--enter-delay: ${enterDelayMs}ms;"`
+        : 'data-reveal';
 
     return `
       <article
@@ -727,14 +710,8 @@ export class PortfolioView {
         data-category="${escapeHtml(project.category)}"
         data-project-id="${escapeHtml(project.id)}"
         data-tilt-card
-        data-reveal
+        ${animAttr}
       >
-        <div class="window-chrome">
-          <div class="chrome-marks" aria-hidden="true"><span></span><span></span><span></span></div>
-          <span class="chrome-title">PANEL_${String(idx + 1).padStart(2, '0')} // ${escapeHtml(project.year || '2026')}</span>
-          <span class="project-badge-mini ${isClient ? 'client' : ''}">${escapeHtml(project.badge)}</span>
-        </div>
-
         <button
           type="button"
           class="project-media-trigger"
@@ -747,6 +724,11 @@ export class PortfolioView {
         </button>
 
         <div class="project-card-body">
+          <div class="project-meta-row">
+            <span class="project-index-year num-mono">${String(idx + 1).padStart(2, '0')} · ${escapeHtml(project.year || '2026')}</span>
+            <span class="project-badge-mini ${isClient ? 'client' : ''}">${escapeHtml(project.badge)}</span>
+          </div>
+
           <h3>${escapeHtml(project.title)}</h3>
           <p class="project-role-line">${escapeHtml(project.role)}</p>
           <p class="project-summary">${escapeHtml(project.summary)}</p>
@@ -781,11 +763,25 @@ export class PortfolioView {
     `;
   }
 
-  private applyFilterState(): void {
+  private applyFilterState(animate = false): void {
     const cards = this.root.querySelectorAll<HTMLElement>('.project-card-manga[data-category]');
+    const reduced = prefersReducedMotion();
+    let visibleIdx = 0;
+
     cards.forEach((card) => {
       const match = this.activeFilter === 'all' || card.dataset.category === this.activeFilter;
       card.classList.toggle('is-hidden-filter', !match);
+      card.classList.remove('is-filter-entering');
+
+      if (match) {
+        card.classList.add('is-revealed', 'is-entered');
+        if (animate && !reduced) {
+          card.style.setProperty('--filter-delay', `${Math.min(visibleIdx, 6) * 50}ms`);
+          void card.offsetWidth;
+          card.classList.add('is-filter-entering');
+        }
+        visibleIdx += 1;
+      }
     });
   }
 
@@ -813,32 +809,44 @@ export class PortfolioView {
     });
     navBackdrop?.addEventListener('click', () => setMenuOpen(false));
 
-    // Multi-page route links
+    // Multi-page route links with source awareness
     this.root.querySelectorAll<HTMLAnchorElement>('a[data-route-link]').forEach((link) => {
       link.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         const target = link.dataset.routeLink;
         if (!target) return;
         e.preventDefault();
+        const sourceAttr = link.dataset.navSource;
+        const source: RouteTransitionSource =
+          sourceAttr === 'navbar' || sourceAttr === 'cta' ? sourceAttr : 'default';
         setMenuOpen(false);
-        this.options.onNavigate(target);
+        this.options.onNavigate(target, source);
       });
     });
 
-    // Scroll progress bar
+    // rAF-throttled scroll progress bar (GPU scaleX, never layout width)
     const navbar = this.root.querySelector<HTMLElement>('#navbar');
     const progress = this.root.querySelector<HTMLElement>('#scrollProgress');
-    const updateScroll = () => {
+    let scrollRaf: number | null = null;
+
+    const applyScrollState = () => {
+      scrollRaf = null;
       const y = window.scrollY || document.documentElement.scrollTop;
       navbar?.classList.toggle('scrolled', y > 16);
       if (progress) {
         const max = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = max > 0 ? Math.min(100, (y / max) * 100) : 0;
-        progress.style.width = `${pct}%`;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+        progress.style.transform = `scaleX(${ratio.toFixed(4)})`;
       }
     };
-    window.addEventListener('scroll', updateScroll, { passive: true });
-    updateScroll();
+
+    const onScroll = () => {
+      if (scrollRaf === null) {
+        scrollRaf = requestAnimationFrame(applyScrollState);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    applyScrollState();
 
     // Terminal ticker on Home
     const tickerEl = this.root.querySelector<HTMLElement>('#terminalTickerText');
@@ -878,12 +886,16 @@ export class PortfolioView {
             }
           });
         },
-        { threshold: 0.06, rootMargin: '0px 0px -20px 0px' }
+        { threshold: 0.08, rootMargin: '0px 0px -28px 0px' }
       );
       revealEls.forEach((el) => {
         const rect = el.getBoundingClientRect();
+        if (rect.bottom < 0) {
+          el.classList.add('is-revealed');
+          return;
+        }
         if (rect.height > 0 && rect.top < window.innerHeight) {
-          el.style.setProperty('--reveal-delay', `${165 + (aboveFoldIdx % 3) * 65}ms`);
+          el.style.setProperty('--reveal-delay', `${200 + (aboveFoldIdx % 4) * 65}ms`);
           aboveFoldIdx += 1;
         }
         obs.observe(el);
@@ -899,7 +911,7 @@ export class PortfolioView {
           b.classList.toggle('active', active);
           b.setAttribute('aria-selected', String(active));
         });
-        this.applyFilterState();
+        this.applyFilterState(true);
       });
     });
 
@@ -985,7 +997,11 @@ export class PortfolioView {
     document.addEventListener('keydown', onKeyDown);
 
     this.scrollCleanup = () => {
-      window.removeEventListener('scroll', updateScroll);
+      if (scrollRaf !== null) {
+        cancelAnimationFrame(scrollRaf);
+        scrollRaf = null;
+      }
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('keydown', onKeyDown);
     };
   }
@@ -1017,16 +1033,15 @@ export class PortfolioView {
 
     modal.innerHTML = `
       <div class="dossier-modal">
-        <div class="window-chrome">
-          <div class="chrome-marks" aria-hidden="true"><span></span><span></span><span></span></div>
-          <span class="chrome-title">PROJECT_DOSSIER // ${escapeHtml(project.id.toUpperCase())}</span>
+        <div class="modal-header-bar">
+          <span class="chrome-title num-mono">PROJECT_DOSSIER // ${escapeHtml(project.id.toUpperCase())}</span>
           <button type="button" class="modal-close-btn" aria-label="Close modal">✕</button>
         </div>
         ${safeImg ? `<div class="modal-cover-wrap"><img src="${escapeHtml(safeImg)}" alt="${escapeHtml(project.title)}" /></div>` : ''}
         <div class="modal-content-pad">
           <div class="modal-tags-head">
             <span class="project-badge-mini ${project.category === 'client' ? 'client' : ''}">${escapeHtml(project.badge)}</span>
-            <span class="modal-meta-text">${escapeHtml(project.year || '2026')} • ${escapeHtml(project.role)}</span>
+            <span class="modal-meta-text num-mono">${escapeHtml(project.year || '2026')} · ${escapeHtml(project.role)}</span>
           </div>
           <h3>${escapeHtml(project.title)}</h3>
           ${
@@ -1072,9 +1087,8 @@ export class PortfolioView {
 
     modal.innerHTML = `
       <div class="dossier-modal">
-        <div class="window-chrome">
-          <div class="chrome-marks" aria-hidden="true"><span></span><span></span><span></span></div>
-          <span class="chrome-title">VERIFIED_CREDENTIAL // ${escapeHtml(cert.issuer.toUpperCase())}</span>
+        <div class="modal-header-bar">
+          <span class="chrome-title num-mono">VERIFIED_CREDENTIAL // ${escapeHtml(cert.issuer.toUpperCase())}</span>
           <button type="button" class="modal-close-btn" aria-label="Close modal">✕</button>
         </div>
         ${safeImg ? `<div class="modal-cover-wrap is-cert"><img src="${escapeHtml(safeImg)}" alt="${escapeHtml(cert.title)}" /></div>` : ''}

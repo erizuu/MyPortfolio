@@ -1,4 +1,8 @@
-import { bindStaggeredEntry, triggerInkCurtain } from '../effects/routeTransition';
+import {
+  bindStaggeredEntry,
+  triggerRouteTransition,
+  type RouteTransitionSource,
+} from '../effects/routeTransition';
 import {
   getAuthSession,
   getExpectedEmail,
@@ -20,7 +24,7 @@ import { downloadTextFile, escapeHtml, sanitizeUrl, uid } from '../utils/dom';
 type AdminTab = 'projects' | 'experience' | 'settings' | 'json';
 
 interface AdminViewOptions {
-  onNavigate: (path: string) => void;
+  onNavigate: (path: string, source?: RouteTransitionSource) => void;
   onThemeApplied: (theme: 'dark' | 'paper') => void;
 }
 
@@ -48,10 +52,10 @@ export class AdminView {
     this.options = options;
   }
 
-  render(animateEntry = false): void {
+  render(animateEntry = false, navSource: RouteTransitionSource = 'default'): void {
     if (animateEntry) {
       this.navSequence += 1;
-      triggerInkCurtain();
+      triggerRouteTransition(navSource);
     }
     const session = getAuthSession();
     if (!session) {
@@ -86,15 +90,15 @@ export class AdminView {
 
     this.root.innerHTML = `
       <div class="admin-shell admin-auth-shell ${animateEntry ? 'is-entering' : ''}" data-route-key="${escapeHtml(routeKey)}">
-        <div class="admin-auth-card" data-enter style="--enter-delay: 90ms;">
+        <div class="admin-auth-card" data-enter style="--enter-delay: 60ms;">
           <div class="window-chrome">
             <div class="chrome-marks" aria-hidden="true"><span></span><span></span><span></span></div>
-            <span class="chrome-title">AUTH_GATE // /INDEX/ADMIN</span>
+            <span class="chrome-title">AUTH_GATE // /ADMIN</span>
             <span class="chrome-badge">${customEnv ? 'ENV CONFIGURED' : 'LOCAL DEFAULT'}</span>
           </div>
 
           <div class="admin-auth-body">
-            <div class="auth-header" data-enter style="--enter-delay: 145ms;">
+            <div class="auth-header" data-enter="slash" style="--enter-delay: 130ms;">
               <h1>Admin Console Sign-In</h1>
               <p>Sign in with your administrator email and password to manage projects, OJT/experience, skills, and site content.</p>
             </div>
@@ -102,11 +106,10 @@ export class AdminView {
             <div class="auth-notice ${customEnv ? 'is-prod' : ''}">
               <strong>${customEnv ? 'Environment Auth Active' : 'Local Dev & Testing Credentials'}</strong>
               <span>
-                ${
-                  customEnv
-                    ? 'Credentials are verified against your configured environment variables (<code>VITE_ADMIN_EMAIL</code> / <code>VITE_ADMIN_PASSWORD</code>).'
-                    : 'Default local credentials are active (<code>rhizmonpoquiz@gmail.com</code>). Override via <code>.env</code> or Vercel Environment Variables before deploying to production.'
-                }
+                ${customEnv
+        ? 'Credentials are verified against your configured environment variables (<code>VITE_ADMIN_EMAIL</code> / <code>VITE_ADMIN_PASSWORD</code>).'
+        : 'Default local credentials are active (<code>rhizmonpoquiz@gmail.com</code>). Override via <code>.env</code> or Vercel Environment Variables before deploying to production.'
+      }
               </span>
             </div>
 
@@ -153,7 +156,7 @@ export class AdminView {
 
     this.root.querySelector('#backToPortfolioLink')?.addEventListener('click', (e) => {
       e.preventDefault();
-      this.options.onNavigate('/');
+      this.options.onNavigate('/', 'navbar');
     });
 
     const form = this.root.querySelector<HTMLFormElement>('#adminLoginForm');
@@ -181,13 +184,13 @@ export class AdminView {
 
     this.root.innerHTML = `
       <div class="admin-shell ${animateEntry ? 'is-entering' : ''}" data-route-key="${escapeHtml(routeKey)}">
-        <header class="admin-topbar" data-enter style="--enter-delay: 70ms;">
+        <header class="admin-topbar" data-enter style="--enter-delay: 40ms;">
           <div class="admin-topbar-left">
             <a href="/" class="brand-lockup" data-admin-public="/">
               <img src="${escapeHtml(sanitizeUrl(data.settings.logoImage) || '/Assets/images/logo.png')}" alt="Logo" class="brand-avatar" />
               <div class="brand-meta">
                 <span class="brand-name">CMS // ${escapeHtml(data.settings.brandName)}</span>
-                <span class="brand-tag">/index/admin</span>
+                <span class="brand-tag">/admin</span>
               </div>
             </a>
             <span class="admin-status-pill ${hasOverrides ? 'is-edited' : ''}">
@@ -209,7 +212,7 @@ export class AdminView {
         </header>
 
         <div class="admin-layout">
-          <aside class="admin-sidebar" data-enter style="--enter-delay: 130ms;">
+          <aside class="admin-sidebar" data-enter style="--enter-delay: 110ms;">
             <div class="admin-stats-mini">
               <div><span>Projects</span><strong>${data.projects.length}</strong></div>
               <div><span>Staging</span><strong>${stagingCount}</strong></div>
@@ -238,7 +241,7 @@ export class AdminView {
             </div>
           </aside>
 
-          <main class="admin-main" id="adminMainPanel" data-enter style="--enter-delay: 180ms;">
+          <main class="admin-main" id="adminMainPanel" data-enter style="--enter-delay: 160ms;">
             ${this.renderTabContent(data)}
           </main>
         </div>
@@ -282,9 +285,9 @@ export class AdminView {
 
       <div class="admin-list">
         ${data.projects
-          .map(
-            (p, idx) => `
-          <article class="admin-item-card" data-enter style="--enter-delay: ${210 + Math.min(idx, 5) * 45}ms;">
+        .map(
+          (p, idx) => `
+          <article class="admin-item-card" data-enter style="--enter-delay: ${200 + Math.min(idx, 5) * 60}ms;">
             <div class="admin-item-thumb">
               <img src="${escapeHtml(sanitizeUrl(p.image) || '/Assets/images/activ8-preview.svg')}" alt="${escapeHtml(p.title)}" />
             </div>
@@ -309,8 +312,8 @@ export class AdminView {
             </div>
           </article>
         `
-          )
-          .join('')}
+        )
+        .join('')}
       </div>
     `;
   }
@@ -460,9 +463,9 @@ export class AdminView {
 
       <div class="admin-list" style="margin-bottom: 42px;">
         ${data.experience
-          .map(
-            (exp, idx) => `
-          <article class="admin-item-card" data-enter style="--enter-delay: ${210 + Math.min(idx, 5) * 45}ms;">
+        .map(
+          (exp, idx) => `
+          <article class="admin-item-card" data-enter style="--enter-delay: ${200 + Math.min(idx, 5) * 60}ms;">
             <div class="admin-item-body">
               <div class="admin-item-top">
                 <span class="project-badge-mini ${exp.isOjt ? 'client' : ''}">${escapeHtml(exp.badge)}</span>
@@ -480,8 +483,8 @@ export class AdminView {
             </div>
           </article>
         `
-          )
-          .join('')}
+        )
+        .join('')}
       </div>
 
       <div class="admin-section-head">
@@ -495,8 +498,8 @@ export class AdminView {
 
       <div class="admin-list">
         ${data.skills
-          .map(
-            (sk) => `
+        .map(
+          (sk) => `
           <article class="admin-item-card">
             <div class="admin-item-body">
               <div class="admin-item-top">
@@ -513,8 +516,8 @@ export class AdminView {
             </div>
           </article>
         `
-          )
-          .join('')}
+        )
+        .join('')}
       </div>
     `;
   }
@@ -723,10 +726,10 @@ export class AdminView {
         <div class="field-group">
           <label for="setSocialsText">Social Links (one per line: Label | Handle | URL | Icon Path)</label>
           <textarea id="setSocialsText" rows="6" class="mono-textarea">${escapeHtml(
-            socials
-              .map((s) => `${s.label} | ${s.handle ?? ''} | ${s.url} | ${s.icon}`)
-              .join('\n')
-          )}</textarea>
+      socials
+        .map((s) => `${s.label} | ${s.handle ?? ''} | ${s.url} | ${s.icon}`)
+        .join('\n')
+    )}</textarea>
         </div>
 
         <div class="form-row-three">
@@ -793,7 +796,7 @@ export class AdminView {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
         const path = link.dataset.adminPublic || '/';
-        this.options.onNavigate(path);
+        this.options.onNavigate(path, 'navbar');
       });
     });
 
@@ -1057,7 +1060,7 @@ export class AdminView {
 
       const parsedSocials: SocialLink[] = val('setSocialsText')
         .split('\n')
-        .map((line, index) => {
+        .map((line, index): SocialLink | null => {
           const parts = line.split('|').map((part) => part.trim());
           const label = parts[0] || '';
           const handle = parts[1] || '';
@@ -1067,9 +1070,9 @@ export class AdminView {
           return {
             id: data.socials[index]?.id ?? uid('soc'),
             label,
-            handle: handle || undefined,
             url,
             icon,
+            ...(handle ? { handle } : {}),
           };
         })
         .filter((item): item is SocialLink => item !== null);

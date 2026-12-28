@@ -1,5 +1,7 @@
 import './styles/main.css';
 import { cursorEffects } from './effects/cursor';
+import { emberEngine } from './effects/emberEngine';
+import type { RouteTransitionSource } from './effects/routeTransition';
 import { cmsStore } from './store/cmsStore';
 import type { PublicRoute } from './types/portfolio';
 import { AdminView } from './views/AdminView';
@@ -76,13 +78,13 @@ function bootstrap(): void {
   let portfolioView: PortfolioView | null = null;
   let adminView: AdminView | null = null;
 
-  const navigate = (targetPath: string) => {
+  const navigate = (targetPath: string, source: RouteTransitionSource = 'default') => {
     const normalizedTarget = normalizePath(targetPath);
     const currentNormalized = normalizePath(window.location.pathname);
     if (currentNormalized !== normalizedTarget) {
       window.history.pushState({}, '', normalizedTarget);
     }
-    renderRoute();
+    renderRoute(source);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -103,7 +105,7 @@ function bootstrap(): void {
     }
   };
 
-  const renderRoute = () => {
+  const renderRoute = (source: RouteTransitionSource = 'default') => {
     const data = cmsStore.getData();
     const theme = getActiveTheme(data.settings.defaultTheme);
     applyRootVisualAttributes(theme, data.settings.enableGrainTexture);
@@ -120,6 +122,7 @@ function bootstrap(): void {
       portfolioView?.destroy();
       portfolioView = null;
       cursorEffects.unmount();
+      emberEngine.unmount();
 
       activeMode = 'admin';
       if (!adminView) {
@@ -135,13 +138,14 @@ function bootstrap(): void {
           },
         });
       }
-      adminView.render(true);
+      adminView.render(true, source);
       return;
     }
 
     adminView?.destroy();
     adminView = null;
 
+    const wasPortfolio = activeMode === 'portfolio';
     activeMode = 'portfolio';
     if (!portfolioView) {
       portfolioView = new PortfolioView(root, data, {
@@ -152,9 +156,12 @@ function bootstrap(): void {
     }
 
     const activePublicRoute: PublicRoute = resolved.kind === 'public' ? resolved.route : '/';
-    portfolioView.render(data, activePublicRoute, resolved.kind === 'not-found', true);
+    portfolioView.render(data, activePublicRoute, resolved.kind === 'not-found', true, source);
     cursorEffects.mount(data.settings.enableCustomCursor);
     cursorEffects.refreshInteractiveTargets();
+    if (!wasPortfolio) {
+      emberEngine.mount(document.body);
+    }
   };
 
   cmsStore.subscribe((updated) => {
@@ -169,8 +176,8 @@ function bootstrap(): void {
     }
   });
 
-  window.addEventListener('popstate', renderRoute);
-  renderRoute();
+  window.addEventListener('popstate', () => renderRoute('default'));
+  renderRoute('default');
 }
 
 bootstrap();
