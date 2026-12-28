@@ -1,10 +1,17 @@
 <?php
 header('Content-Type: application/json');
+session_start();
 
-// Get the user message from the request
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['success' => false, 'error' => 'Only POST requests are allowed.']);
+    exit;
+}
+
+// Read incoming JSON
 $inputData = file_get_contents('php://input');
 $data = json_decode($inputData, true);
-$userMessage = strtolower(trim($data['message'] ?? ''));
+$userMessage = trim($data['message'] ?? '');
 
 if (empty($userMessage)) {
     http_response_code(400);
@@ -12,104 +19,137 @@ if (empty($userMessage)) {
     exit;
 }
 
-// Knowledge base
-$responses = [
-    // Greetings
-    ['keywords' => ['hello', 'hi', 'hey', 'greetings', 'howdy'], 
-     'response' => "Hello! 👋 I'm Rhizmon's AI assistant. Feel free to ask me anything about Rhizmon's skills, projects, or experience!"],
-    
-    // Skills and expertise
-    ['keywords' => ['skill', 'skills', 'expertise', 'what can you do', 'what do you know'],
-     'response' => "Rhizmon has expertise in:\n• Frontend: HTML, CSS, JavaScript, UI/UX design\n• Backend: PHP, Firebase, MySQL\n• Other: Python, Dart, Java, AI\n\nWhat would you like to know more about?"],
-    
-    // Projects
-    ['keywords' => ['project', 'projects', 'portfolio', 'work', 'portfolio item', 'build', 'created'],
-     'response' => "Rhizmon has 4 main projects:\n1. Tapsilugaw Website - Restaurant ordering system\n2. PLV-Share App - Android lending app for students\n3. Singko O Tres - Educational game\n4. Valcitizen - A web-based survey platform for improving Valenzuela City’s LGU services.\n\nWhich one interests you?"],
-    
-    // Specific projects
-    ['keywords' => ['tapsilugaw', 'restaurant'],
-     'response' => "Tapsilugaw Website: A full-featured restaurant website built with HTML, CSS, and PHP. It includes menu display, online ordering, admin moderation system, and responsive UI design."],
-    
-    ['keywords' => ['plv-share', 'android', 'app', 'lending'],
-     'response' => "PLV-Share App: An Android application for students to lend and borrow academic items. Built with Dart, Firebase, and Node.js. Perfect for students who need to share resources!"],
-    
-    ['keywords' => ['singko', 'game', 'tres'],
-     'response' => "Singko O Tres: An educational game where the main character defeats low grades as enemies to pass the course. Built with Java and AI mechanics. A creative way to make learning fun!"],
-
-    ['keywords' => ['valcitizen', 'survey', 'valenzuela', 'city'],
-     'response' => "Valcitizen: A web-based survey platform designed to improve Valenzuela City's LGU services. Built with HTML, CSS, JavaScript, and Firebase. It allows citizens to provide feedback and helps the city government enhance public services."],
-    
-    // Frontend development
-    ['keywords' => ['frontend', 'web', 'html', 'css', 'javascript', 'ui', 'design', 'responsive'],
-     'response' => "Rhizmon excels in frontend development with:\n• Responsive design\n• CSS animations and effects\n• Modern UI/UX principles\n• JavaScript interactivity\n• Accessibility best practices\n\nThis chatbot is actually an example of frontend-backend integration!"],
-    
-    // Backend development
-    ['keywords' => ['backend', 'php', 'server', 'database', 'mysql', 'firebase', 'authentication'],
-     'response' => "Rhizmon's backend skills include:\n• PHP development\n• MySQL database management\n• Firebase integration\n• Authentication systems\n• Server-side deployment\n\nRight now you're talking to a PHP backend!"],
-    
-    // Game testing
-    ['keywords' => ['game', 'test', 'testing', 'qa', 'quality assurance', 'tester'],
-     'response' => "Rhizmon has experience as a **Game Tester** with skills in:\n• Bug identification and reporting\n• Gameplay mechanics feedback\n• Quality assurance testing\n• User experience optimization\n\nThis experience complements web and game development!"],
-    
-    // Education
-    ['keywords' => ['education', 'study', 'degree', 'college', 'university', 'certificate'],
-     'response' => "Rhizmon is:\n• Currently pursuing BS in Information Technology\n• Cisco Networking Academy certified\n• Continuously learning new technologies\n\nWhat aspect of tech are you interested in?"],
-    
-    // Contact
-    ['keywords' => ['contact', 'reach out', 'email', 'facebook', 'instagram', 'linkedin', 'github', 'social'],
-     'response' => "You can reach Rhizmon on:\n📧 Email: rhizmonpoquiz@gmail.com\n🐙 GitHub: erizuu\n💼 LinkedIn: Poquiz Rhizmon\n📱 Instagram: riiiizu_/\n👍 Facebook: eriiiizuuuu\n💬 Discord: Available\n\nCheck the Contacts page for direct links!"],
-    
-    // About
-    ['keywords' => ['about', 'who', 'rhizmon', 'introduce', 'tell me about'],
-     'response' => "I'm an AI assistant for Rhizmon's portfolio! Rhizmon is a passionate Developer and AI Enthusiast who loves creating modern web applications, interactive systems, and AI-integrated solutions. Currently studying Information Technology with a focus on web development and artificial intelligence."],
-    
-    // AI interest
-    ['keywords' => ['ai', 'artificial intelligence', 'machine learning', 'ml', 'future'],
-     'response' => "Rhizmon is very interested in AI and machine learning! The fact that you're talking to an AI chatbot right now is an example of Rhizmon's passion for AI integration. Always exploring ways to incorporate AI into projects!"],
-    
-    // Tools
-    ['keywords' => ['tools', 'software', 'technology', 'framework', 'language'],
-     'response' => "Rhizmon uses:\n• Editors: VS Code\n• **Version Control**: Git\n• **Backend**: Firebase, PHP, MySQL\n• **Languages**: HTML, CSS, JavaScript, Python, Dart, Java\n• **Design**: Responsive design, UI/UX principles\n\nAlways learning new tools!"],
-    
-    // Availability/Hiring
-    ['keywords' => ['hire', 'available', 'freelance', 'job', 'opportunity', 'work with'],
-     'response' => "Rhizmon is open to opportunities! For project inquiries or collaboration, please reach out through the Contacts page. You can send a message directly or connect on social media. Looking forward to hearing from you!"],
-];
-
-// Function to calculate similarity
-function calculateSimilarity($input, $keywords) {
-    $matchCount = 0;
-    foreach ($keywords as $keyword) {
-        if (strpos($input, $keyword) !== false) {
-            $matchCount++;
-        }
-    }
-    return $matchCount;
+// Allow user to reset conversation by sending '/reset'
+if ($userMessage === '/reset') {
+    unset($_SESSION['chat_history']);
+    echo json_encode(['success' => true, 'message' => 'Conversation reset.']);
+    exit;
 }
 
-// Find the best response
-$bestResponse = null;
-$bestScore = 0;
+// Load OpenAI or Hugging Face API key from environment or local file.
+$openaiKey = getenv('OPENAI_API_KEY') ?: @trim(@file_get_contents(__DIR__ . '/openai_key.txt'));
+$hfKey = getenv('HUGGINGFACE_API_KEY') ?: @trim(@file_get_contents(__DIR__ . '/huggingface_key.txt'));
 
-foreach ($responses as $responseData) {
-    $score = calculateSimilarity($userMessage, $responseData['keywords']);
-    if ($score > $bestScore) {
-        $bestScore = $score;
-        $bestResponse = $responseData['response'];
-    }
+if (empty($openaiKey) && empty($hfKey)) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'error' => 'No AI API key configured. For a free option, create a Hugging Face account and set HUGGINGFACE_API_KEY or backend/huggingface_key.txt.']);
+    exit;
 }
 
-// Default response if no match found
-if ($bestResponse === null) {
-    $defaultResponses = [
-        "That's an interesting question! Feel free to ask me about Rhizmon's skills, projects, or experience. You can also ask about specific technologies or how to get in touch!",
-        "I'm here to help! Try asking about Rhizmon's projects, skills, or background.",
-        "I'm not sure about that, but I'd love to tell you more about Rhizmon's work! Ask about projects or experience.",
-        "Great question! To give you the best answer, try asking about specific areas like frontend, backend, or the projects Rhizmon has built.",
+// Initialize conversation history with a helpful system prompt
+if (!isset($_SESSION['chat_history']) || !is_array($_SESSION['chat_history'])) {
+    $_SESSION['chat_history'] = [
+        ['role' => 'system', 'content' => "You are Rhizmon's helpful AI assistant. Answer concisely, focus on Rhizmon's portfolio, skills, projects, and contact information when relevant. Be friendly and professional."]
     ];
-    $bestResponse = $defaultResponses[array_rand($defaultResponses)];
 }
+
+// Append user's message
+$_SESSION['chat_history'][] = ['role' => 'user', 'content' => $userMessage];
+
+// Common cURL helper
+function sendCurlRequest(string $url, array $headers, array $payload): array {
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+
+    $response = curl_exec($ch);
+    $curlErr = curl_error($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    return [
+        'response' => $response,
+        'error' => $curlErr,
+        'status' => $httpCode,
+    ];
+}
+
+$assistantText = '';
+if (!empty($openaiKey)) {
+    // OpenAI Chat Completions
+    $payload = [
+        'model' => 'gpt-3.5-turbo',
+        'messages' => $_SESSION['chat_history'],
+        'temperature' => 0.7,
+        'max_tokens' => 512,
+    ];
+
+    $result = sendCurlRequest('https://api.openai.com/v1/chat/completions', [
+        'Content-Type: application/json',
+        'Authorization: Bearer ' . $openaiKey,
+    ], $payload);
+
+    if ($result['error']) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => 'cURL error: ' . $result['error']]);
+        exit;
+    }
+
+    $decoded = json_decode($result['response'], true);
+    if ($result['status'] !== 200 || !isset($decoded['choices'][0]['message']['content'])) {
+        http_response_code(500);
+        $errMsg = $decoded['error']['message'] ?? 'OpenAI API error';
+        echo json_encode(['success' => false, 'error' => $errMsg, 'raw' => $decoded]);
+        exit;
+    }
+
+    $assistantText = trim($decoded['choices'][0]['message']['content']);
+} else {
+    // Hugging Face free-tier fallback
+    $prompt = "You are Rhizmon's helpful AI assistant. Answer concisely, focus on Rhizmon's portfolio, skills, projects, and contact information when relevant. Be friendly and professional.\n\n";
+    foreach ($_SESSION['chat_history'] as $message) {
+        if ($message['role'] === 'system') {
+            continue;
+        }
+        $prefix = $message['role'] === 'user' ? 'User: ' : 'Assistant: ';
+        $prompt .= $prefix . $message['content'] . "\n";
+    }
+    $prompt .= 'Assistant: ';
+
+    $payload = [
+        'inputs' => $prompt,
+        'parameters' => [
+            'temperature' => 0.7,
+            'max_new_tokens' => 256,
+            'return_full_text' => false,
+        ],
+    ];
+
+    $result = sendCurlRequest('https://api-inference.huggingface.co/models/google/flan-t5-large', [
+        'Content-Type: application/json',
+        'Authorization: Bearer ' . $hfKey,
+    ], $payload);
+
+    if ($result['error']) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => 'cURL error: ' . $result['error']]);
+        exit;
+    }
+
+    $decoded = json_decode($result['response'], true);
+    if ($result['status'] !== 200 || empty($decoded)) {
+        http_response_code(500);
+        $errMsg = $decoded['error'] ?? 'Hugging Face API error';
+        echo json_encode(['success' => false, 'error' => $errMsg, 'raw' => $decoded]);
+        exit;
+    }
+
+    if (isset($decoded['generated_text'])) {
+        $assistantText = trim($decoded['generated_text']);
+    } elseif (isset($decoded[0]['generated_text'])) {
+        $assistantText = trim($decoded[0]['generated_text']);
+    } else {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => 'Unexpected Hugging Face response format.', 'raw' => $decoded]);
+        exit;
+    }
+}
+
+// Save assistant reply to session history
+$_SESSION['chat_history'][] = ['role' => 'assistant', 'content' => $assistantText];
 
 http_response_code(200);
-echo json_encode(['success' => true, 'message' => $bestResponse]);
+echo json_encode(['success' => true, 'message' => $assistantText]);
 ?>

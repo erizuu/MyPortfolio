@@ -1,0 +1,286 @@
+{
+  "version": 4,
+  "updatedAt": "2026-12-28T00:00:00.000Z",
+  "settings": {
+    "brandName": "Rhizmon",
+    "brandTag": "CODEX // WEB · AI",
+    "fullName": "Rhizmon O. Poquiz",
+    "roleHeadline": "Developer & Future AI Engineer",
+    "heroEyebrow": "CHRONICLE 2026 // BLACK INK EDITION",
+    "heroHeadline": "Forging Resilient Web Systems",
+    "heroAccent": "& Future AI Interfaces.",
+    "heroDescription": "BSIT student & Technical Intern (OJT) at Activ8—crafting high-contrast web platforms, Admin CMS architectures, serverless Cloudflare deployments, and applied AI tools.",
+    "statusText": "Open to Web & AI Engineering Opportunities",
+    "location": "Valenzuela City, PH",
+    "education": "BS in Information Technology (Ongoing)",
+    "aboutHeadline": "Aspiring AI Engineer & Full-Stack Web Builder",
+    "aboutParagraphs": [
+      "Hello! I'm Rhizmon, a passionate BSIT student who enjoys creating modern and interactive digital experiences. I focus on developing responsive websites, clean interfaces, and systems that solve real-world problems.",
+      "My interest in technology started from web development, and evolved toward artificial intelligence, automation, and edge-native architectures. I enjoy turning complex business and community needs into reliable, production-ready platforms."
+    ],
+    "journeyParagraphs": [
+      "Throughout my journey as a developer, I have built academic, personal, and real-world client projects—from restaurant ordering and review moderation systems to civic survey tools, mobile lending apps, and full enterprise web platforms.",
+      "During my On-the-Job Training (OJT) as a Technical Intern at Activ8, I contributed directly to company web development and deployment workflows. Combined with launching adopted client platforms for Activ8 and Optimum Networks Enterprises, these experiences sharpened my engineering discipline."
+    ],
+    "contactEmail": "rhizmonpoquiz@gmail.com",
+    "contactHeadline": "Summon a Transmission",
+    "contactSubtitle": "Have a web platform, technical role, or AI-enabled product idea? Reach out directly via email or send a message through the dispatch form.",
+    "formspreeAction": "https://formspree.io/f/xlgvzqky",
+    "resumePdfUrl": "/Assets/Poquiz_Resume.pdf",
+    "profileImage": "/Assets/images/1x1.jpg",
+    "logoImage": "/Assets/images/logo.png",
+    "defaultTheme": "dark",
+    "enableCustomCursor": true,
+    "enableGrainTexture": true,
+    "enableChatbot": true
+  },
+  "projects": [
+    {
+      "id": "activ8",
+      "title": "Activ8 Website",
+      "category": "client",
+      "badge": "Client Production",
+      "role": "Web Designer & Developer (Commissioned)",
+      "year": "2026",
+      "summary": "Redesigned and developed the official website for Activ8, commissioned and officially adopted by the company to modernize their digital presence.",
+      "highlights": [
+        "Complete visual redesign with structured information hierarchy and mobile-first responsive layouts.",
+        "Built for fast global edge delivery and deployed on Cloudflare Workers.",
+        "Commissioned and officially adopted as Activ8's corporate web presence."
+      ],
+      "tags": ["Web Redesign", "Frontend", "Responsive UI", "Cloudflare Workers"],
+      "image": "/Assets/images/activ8-preview.svg",
+      "liveUrl": "https://activ8-website.rinionaaron2.workers.dev/",
+      "liveLabel": "Open Cloudflare Staging",
+      "isStaging": true,
+      "stagingNote": "Cloudflare Workers staging URL — awaiting custom domain migration",
+      "featured": true
+    },
+    {
+      "id": "optimum",
+      "title": "Optimum Networks Enterprises Website",
+      "category": "client",
+      "badge": "Client Production",
+      "role": "Full-Stack Web Developer",
+      "year": "2026",
+      "summary": "Built and launched the corporate web platform for Optimum Networks Enterprises—featuring a modern marketing frontend, authenticated Admin CMS backed by Cloudflare D1, and an integrated FAQ chatbot.",
+      "highlights": [
+        "Engineered with TypeScript, Vite, and Tailwind CSS for modular maintainability and speed.",
+        "Architected serverless backend & SQL persistence using Cloudflare Pages, Workers, and D1.",
+        "Implemented secure Admin CMS authentication and an integrated FAQ chatbot for visitor support."
+      ],
+      "tags": ["TypeScript", "Vite", "Tailwind CSS", "Cloudflare Pages", "Cloudflare Workers", "Cloudflare D1", "Admin CMS", "FAQ Chatbot"],
+      "image": "/Assets/images/optimum-preview.svg",
+      "liveUrl": "https://optimum-website.optimum-website.workers.dev/",
+      "liveLabel": "Open Cloudflare Staging",
+      "isStaging": true,
+      "stagingNote": "Cloudflare Workers staging URL — awaiting custom domain migration",
+      "featured": true
+    },
+    {
+      "id": "tapsilugaw",
+      "title": "Tapsilugaw Website",
+      "category": "web",
+      "badge": "Web App",
+      "role": "Full-Stack Developer",
+      "year": "2025",
+      "summary": "Restaurant website with full functionality, including digital menu display, online ordering workflows, an admin moderation system, and a responsive UI.",
+      "highlights": [
+        "Interactive digital menu showcase and streamlined customer ordering flow.",
+        "PHP-powered admin moderation and order management dashboard.",
+        "Responsive layout tailored for desktop and mobile diners."
+      ],
+      "tags": ["HTML", "CSS", "PHP"],
+      "image": "/Assets/images/tapsilugaw.jpg",
+      "isStaging": false,
+      "featured": false
+    },
+    {
+      "id": "plvshare",
+      "title": "PLV-Share App",
+      "category": "mobile",
+      "badge": "Mobile App",
+      "role": "Mobile & Backend Developer",
+      "year": "2025",
+      "summary": "An Android application designed to help students lend and borrow academic items safely and efficiently within their campus community.",
+      "highlights": [
+        "Built with Dart for responsive cross-device Android usability.",
+        "Real-time item listing, borrowing requests, and status updates powered by Firebase and Node.js.",
+        "Focused on practical student-to-student resource sharing."
+      ],
+      "tags": ["Dart", "Firebase", "Node.js"],
+      "image": "/Assets/images/PLV-Share.jpg",
+      "isStaging": false,
+      "featured": true
+    },
+    {
+      "id": "singko",
+      "title": "Singko O Tres",
+      "category": "ai",
+      "badge": "Game / AI",
+      "role": "Game Developer",
+      "year": "2024",
+      "summary": "A student-themed game where the player battles and overcomes failing and low grades as enemies to pass and complete the game.",
+      "highlights": [
+        "Implemented enemy behaviors and progression mechanics in Java.",
+        "Incorporated AI-driven enemy movement and challenge scaling.",
+        "Designed around relatable student life humor and arcade gameplay."
+      ],
+      "tags": ["Java", "AI"],
+      "image": "/Assets/images/SingkoOTres.jpg",
+      "isStaging": false,
+      "featured": false
+    },
+    {
+      "id": "valcitizen",
+      "title": "Valcitizen",
+      "category": "web",
+      "badge": "Civic Web App",
+      "role": "Full-Stack Web Developer",
+      "year": "2024",
+      "summary": "A civic survey platform for citizens of Valenzuela City to create and answer community surveys, helping local government units improve public services.",
+      "highlights": [
+        "Dynamic survey creation and response submission interface.",
+        "Structured MySQL persistence for organizing citizen feedback.",
+        "Built to surface community needs clearly for local service improvement."
+      ],
+      "tags": ["HTML", "CSS", "JavaScript", "MySQL"],
+      "image": "/Assets/images/valcitizen.jpg",
+      "isStaging": false,
+      "featured": false
+    }
+  ],
+  "experience": [
+    {
+      "id": "exp-activ8-ojt",
+      "role": "Technical Intern (OJT)",
+      "company": "Activ8",
+      "badge": "On-the-Job Training",
+      "period": "2026 • Internship",
+      "isOjt": true,
+      "featured": true,
+      "summary": "Completed On-the-Job Training (OJT) in a technical role at Activ8, contributing directly to company web development and edge deployment workflows.",
+      "highlights": [
+        "Contributed to building, redesigning, and updating production web pages and digital assets.",
+        "Supported staging and edge deployment workflows using modern web tooling and Cloudflare Workers.",
+        "Collaborated with the team to implement responsive layouts, UI refinements, and production fixes."
+      ]
+    },
+    {
+      "id": "exp-game-tester",
+      "role": "Game Tester",
+      "company": "Quality Assurance & Playtesting",
+      "badge": "QA Experience",
+      "period": "Previous Role",
+      "isOjt": false,
+      "featured": false,
+      "summary": "Conducted quality assurance and playtesting for games—identifying defects, documenting edge cases, and delivering structured feedback on gameplay mechanics and UX.",
+      "highlights": [
+        "Executed systematic gameplay and regression testing across builds.",
+        "Reported reproducible bugs and usability improvements to improve player experience."
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "sk-frontend",
+      "category": "Frontend & Design Systems",
+      "code": "ARC.FE",
+      "items": ["HTML5", "CSS3", "JavaScript", "TypeScript", "Vite", "Tailwind CSS", "Responsive UI/UX"]
+    },
+    {
+      "id": "sk-backend",
+      "category": "Backend & Edge Cloud",
+      "code": "ARC.BE",
+      "items": ["Cloudflare Workers", "Cloudflare Pages", "Cloudflare D1", "PHP", "Node.js", "MySQL", "Firebase"]
+    },
+    {
+      "id": "sk-ai",
+      "category": "AI & Application Engineering",
+      "code": "ARC.AI",
+      "items": ["Python", "FAQ Chatbots", "Prompt & API Integrations", "Java", "Dart"]
+    },
+    {
+      "id": "sk-tools",
+      "category": "Workflow & Tooling",
+      "code": "ARC.OPS",
+      "items": ["Git & GitHub", "VS Code", "Vercel", "REST APIs", "CMS Architecture"]
+    }
+  ],
+  "certificates": [
+    {
+      "id": "cert-1",
+      "title": "Cisco Networking Academy — Certificate 1",
+      "issuer": "Cisco Networking Academy",
+      "image": "/Assets/images/cert1.jpg"
+    },
+    {
+      "id": "cert-2",
+      "title": "Cisco Networking Academy — Certificate 2",
+      "issuer": "Cisco Networking Academy",
+      "image": "/Assets/images/cert2.jpg"
+    },
+    {
+      "id": "cert-3",
+      "title": "Cisco Networking Academy — Certificate 3",
+      "issuer": "Cisco Networking Academy",
+      "image": "/Assets/images/cert3.jpg"
+    },
+    {
+      "id": "cert-4",
+      "title": "Cisco Networking Academy — Certificate 4",
+      "issuer": "Cisco Networking Academy",
+      "image": "/Assets/images/cert4.jpg"
+    },
+    {
+      "id": "cert-5",
+      "title": "Cisco Networking Academy — Certificate 5",
+      "issuer": "Cisco Networking Academy",
+      "image": "/Assets/images/cert5.jpg"
+    }
+  ],
+  "socials": [
+    {
+      "id": "soc-github",
+      "label": "GitHub",
+      "url": "https://github.com/erizuu",
+      "icon": "/Assets/images/github.png",
+      "handle": "@erizuu"
+    },
+    {
+      "id": "soc-linkedin",
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/poquiz-rhizmon-74b4652a6/?skipRedirect=true",
+      "icon": "/Assets/images/linkedin.png",
+      "handle": "Rhizmon Poquiz"
+    },
+    {
+      "id": "soc-gmail",
+      "label": "Email",
+      "url": "mailto:rhizmonpoquiz@gmail.com",
+      "icon": "/Assets/images/gmail.png",
+      "handle": "rhizmonpoquiz@gmail.com"
+    },
+    {
+      "id": "soc-facebook",
+      "label": "Facebook",
+      "url": "https://www.facebook.com/eriiiizuuuu",
+      "icon": "/Assets/images/facebook.png",
+      "handle": "@eriiiizuuuu"
+    },
+    {
+      "id": "soc-instagram",
+      "label": "Instagram",
+      "url": "https://www.instagram.com/riiiizu_/",
+      "icon": "/Assets/images/instagram.png",
+      "handle": "@riiiizu_"
+    },
+    {
+      "id": "soc-discord",
+      "label": "Discord",
+      "url": "https://discord.com/879285177409503244",
+      "icon": "/Assets/images/discord.png",
+      "handle": "Discord ID"
+    }
+  ]
+}

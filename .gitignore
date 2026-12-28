@@ -1,0 +1,14 @@
+# Dependencies & Build Output
+node_modules/
+dist/
+.vite/
+
+# Environment & Local Secrets
+.env
+.env.*
+backend/*_key.txt
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+*.log
